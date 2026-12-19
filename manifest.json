@@ -1,0 +1,18 @@
+{
+  "name": "Liberal — Organisation IDEL",
+  "short_name": "Liberal",
+  "description": "PWA d'organisation journalière de tournée pour infirmier libéral (IDEL) en France.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#0f766e",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

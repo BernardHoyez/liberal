@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Liberal — Organisation IDEL</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Liberal</h1>
+      <p>Tournée &amp; DSI — Infirmier Libéral</p>
+    </div>
+    <div class="header-actions">
+      <button id="offlineToggle" class="status-pill" type="button">En ligne</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ONGLET TOURNÉE -->
+    <section id="tabTour" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiTotal">0/0</div>
+          <div class="kpi-label">Passages faits</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiTodo">0</div>
+          <div class="kpi-label">Restants</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiCa">0 €</div>
+          <div class="kpi-label">CA estimé</div>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <div class="chip-group">
+          <button class="chip active" data-slot="all">Tous</button>
+          <button class="chip" data-slot="matin">Matin</button>
+          <button class="chip" data-slot="midi">Midi</button>
+          <button class="chip" data-slot="soir">Soir</button>
+        </div>
+      </div>
+
+      <div id="visitList" class="visit-list"></div>
+    </section>
+
+    <!-- ONGLET COTATION NGAP / BSI -->
+    <section id="tabCalc" class="tab-panel">
+      <div class="card">
+        <h2>Calculateur NGAP / BSI (règle 100% / 50%)</h2>
+        <div class="form-grid">
+          <div>
+            <label for="act1Type">Acte principal</label>
+            <select id="act1Type">
+              <option value="AMI">AMI</option>
+              <option value="AMX">AMX</option>
+              <option value="BSA">BSI Forfait A</option>
+              <option value="BSB">BSI Forfait B</option>
+              <option value="BSC">BSI Forfait C</option>
+              <option value="DI">DI</option>
+            </select>
+          </div>
+          <div>
+            <label for="act1Coeff">Coefficient (si hors BSI)</label>
+            <input id="act1Coeff" type="number" step="0.5" min="0" value="4">
+          </div>
+          <div>
+            <label for="act2Type">2e acte (50%)</label>
+            <select id="act2Type">
+              <option value="none">Aucun</option>
+              <option value="AMI">AMI</option>
+              <option value="AMX">AMX</option>
+            </select>
+          </div>
+          <div>
+            <label for="act2Coeff">Coeff. 2e acte</label>
+            <input id="act2Coeff" type="number" step="0.5" min="0" value="1">
+          </div>
+          <div>
+            <label for="majSelect">Majoration</label>
+            <select id="majSelect">
+              <option value="none">Aucune</option>
+              <option value="mci">MCI (+5,00 €)</option>
+              <option value="dimanche_ferie">Dimanche / Férié (+8,50 €)</option>
+              <option value="nuit_20_23_5_8">Nuit 20h–23h / 5h–8h (+9,15 €)</option>
+              <option value="nuit_23_5">Nuit 23h–5h (+18,30 €)</option>
+            </select>
+          </div>
+          <div>
+            <label for="travelIk">Indemnités km (IK plaine)</label>
+            <input id="travelIk" type="number" min="0" value="0">
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;">
+          <input id="travelIfd" type="checkbox" checked style="width:auto;"> Inclure IFD (2,75 €)
+        </label>
+        <div class="calc-total" id="calcTotal">0.00 €</div>
+        <div id="calcBreakdown" style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;"></div>
+
+        <h2 style="margin-top:12px;">Ajouter à la tournée</h2>
+        <div class="form-grid">
+          <div>
+            <label for="calcPatient">Patient</label>
+            <input id="calcPatient" type="text" placeholder="Ex : M. Jean Durand">
+          </div>
+          <div>
+            <label for="calcAddress">Adresse</label>
+            <input id="calcAddress" type="text" placeholder="Rue, code postal, ville">
+          </div>
+          <div>
+            <label for="calcSlot">Créneau</label>
+            <select id="calcSlot">
+              <option value="matin">Matin</option>
+              <option value="midi">Midi</option>
+              <option value="soir">Soir</option>
+            </select>
+          </div>
+          <div>
+            <label for="calcTime">Heure</label>
+            <input id="calcTime" type="time" value="10:30">
+          </div>
+        </div>
+        <button id="addCalcVisitBtn" class="btn btn-primary" type="button">Ajouter ce passage</button>
+      </div>
+    </section>
+
+    <!-- ONGLET CABINET -->
+    <section id="tabCabinet" class="tab-panel">
+      <div class="card">
+        <h2>Répartition du cabinet</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Intervenant</th>
+              <th>Passages</th>
+              <th>CA</th>
+              <th>Part</th>
+            </tr>
+          </thead>
+          <tbody id="cabinetTableBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Exports locaux &amp; maintenance</h2>
+        <div class="visit-actions">
+          <button id="exportCsvBtn" class="btn btn-primary" type="button">Exporter CSV</button>
+          <button id="exportJsonBtn" class="btn btn-secondary" type="button">Exporter JSON</button>
+          <button id="resetDataBtn" class="btn btn-outline" type="button">Réinitialiser démo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DSI -->
+  <div id="dsiModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="dsiTitle">Dossier patient</h2>
+        <button id="closeDsiModal" class="btn btn-secondary" type="button">Fermer</button>
+      </div>
+      <div id="dsiInfo" style="font-size:0.88rem;margin-bottom:14px;"></div>
+      <label for="txInput">Nouvelle transmission ciblée</label>
+      <textarea id="txInput" rows="3" placeholder="Observations, constantes, cicatrisation..."></textarea>
+      <div class="visit-actions" style="margin-bottom:14px;">
+        <button id="saveTxBtn" class="btn btn-primary" type="button">Enregistrer</button>
+        <button id="voiceBtn" class="btn btn-outline" type="button">Dictée vocale</button>
+      </div>
+      <h3 style="font-size:0.95rem;margin-bottom:8px;">Historique</h3>
+      <div id="dsiTransmissions"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tabTour" type="button">Tournée</button>
+    <button class="nav-btn" data-tab="tabCalc" type="button">Cotation NGAP</button>
+    <button class="nav-btn" data-tab="tabCabinet" type="button">Cabinet</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+  <script src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "keyLetters": {
+    "AMI": 3.15,
+    "AMX": 3.15,
+    "DI": 10.0
+  },
+  "bsiForfaits": {
+    "BSA": 13.0,
+    "BSB": 18.2,
+    "BSC": 28.7
+  },
+  "travel": {
+    "IFD": 2.75,
+    "IK_plaine": 0.35,
+    "IK_montagne": 0.5
+  },
+  "majorations": {
+    "dimanche_ferie": 8.5,
+    "nuit_20_23_5_8": 9.15,
+    "nuit_23_5": 18.3,
+    "mci": 5.0
+  }
+}
