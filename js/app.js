@@ -1,4 +1,4 @@
-const STORAGE_KEY = "liberal_pwa_state_v3";
+const STORAGE_KEY = "liberal_pwa_state_v4";
 
 const DEFAULT_DATA = {
   cabinet: {
@@ -190,7 +190,10 @@ function showToast(msg) {
 function populateNurseSelect() {
   const select = document.getElementById("npNurse");
   if (!select) return;
-  select.innerHTML = (state.cabinet.nurses || []).map((n) =>
+  const nurses = (state.cabinet && state.cabinet.nurses && state.cabinet.nurses.length)
+    ? state.cabinet.nurses
+    : DEFAULT_DATA.cabinet.nurses;
+  select.innerHTML = nurses.map((n) =>
     `<option value="${n.id}">${n.name} (${n.role})</option>`
   ).join("");
 }
@@ -226,17 +229,14 @@ function bindEvents() {
   });
 
   // Modale Nouveau Patient
-  document.getElementById("openNewPatientBtn").addEventListener("click", () => {
-    populateNurseSelect();
-    document.getElementById("newPatientForm").reset();
-    document.getElementById("newPatientModal").classList.add("open");
-  });
+  const openNpBtn = document.getElementById("openNewPatientBtn");
+  if (openNpBtn) openNpBtn.addEventListener("click", openNewPatientModal);
 
-  document.getElementById("closeNewPatientModal").addEventListener("click", () => {
-    document.getElementById("newPatientModal").classList.remove("open");
-  });
+  const closeNpBtn = document.getElementById("closeNewPatientModal");
+  if (closeNpBtn) closeNpBtn.addEventListener("click", closeNewPatientModal);
 
-  document.getElementById("newPatientForm").addEventListener("submit", createNewPatient);
+  const npForm = document.getElementById("newPatientForm");
+  if (npForm) npForm.addEventListener("submit", createNewPatient);
 
   // Modale DSI
   document.getElementById("closeDsiModal").addEventListener("click", () => {
@@ -552,5 +552,27 @@ function exportJSON() {
   downloadFile("liberal-tournee.json", JSON.stringify(state.visits, null, 2), "application/json");
   showToast("Export JSON téléchargé");
 }
+
+
+function openNewPatientModal() {
+  populateNurseSelect();
+  const form = document.getElementById("newPatientForm");
+  if (form) form.reset();
+  const modal = document.getElementById("newPatientModal");
+  if (modal) modal.classList.add("open");
+}
+
+function closeNewPatientModal() {
+  const modal = document.getElementById("newPatientModal");
+  if (modal) modal.classList.remove("open");
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("#openNewPatientBtn");
+  if (target) {
+    event.preventDefault();
+    openNewPatientModal();
+  }
+});
 
 document.addEventListener("DOMContentLoaded", init);

@@ -45,7 +45,7 @@
           <button class="chip" data-slot="midi">Midi</button>
           <button class="chip" data-slot="soir">Soir</button>
         </div>
-        <button id="openNewPatientBtn" class="btn btn-primary" type="button">+ Nouveau patient</button>
+        <button id="openNewPatientBtn" class="btn btn-primary" type="button" onclick="if(typeof openNewPatientModal==='function')openNewPatientModal()">+ Nouveau patient</button>
       </div>
 
       <div id="visitList" class="visit-list"></div>
