@@ -1,16 +1,116 @@
-const STORAGE_KEY = "liberal_pwa_state_v1";
-let state = {
-  offline: false,
-  syncQueue: 0,
-  slotFilter: "all",
-  cabinet: { name: "Cabinet Infirmier", nurses: [] },
-  visits: [],
+const STORAGE_KEY = "liberal_pwa_state_v2";
+
+const DEFAULT_DATA = {
+  cabinet: {
+    name: "Cabinet Infirmier Saint-Michel",
+    city: "Lyon",
+    nurses: [
+      { id: "idel-1", name: "Camille Laurent", role: "Titulaire", share: 100 },
+      { id: "idel-2", name: "Thomas Bernard", role: "Associé", share: 100 },
+      { id: "idel-3", name: "Léa Moreau", role: "Remplaçante", share: 85 }
+    ]
+  },
+  visits: [
+    {
+      id: "v1",
+      patientName: "Mme Jeanne Dupont",
+      age: 82,
+      address: "14 Rue Victor Hugo, 69002 Lyon",
+      accessCode: "Digicode 4521A • 2e étage droite",
+      phone: "06 12 34 56 78",
+      slot: "matin",
+      time: "07:30",
+      status: "todo",
+      nurseId: "idel-1",
+      acts: ["AMI 4", "IFD"],
+      price: 15.10,
+      priority: "high",
+      allergies: ["Pénicilline"],
+      alerts: "Insuline à heure fixe (07:30)",
+      vitals: { ta: "135/82", fc: "74", temp: "36.7", glyc: "1.18" },
+      transmissions: [
+        { date: "18/12/2026 07:45", author: "Camille Laurent", text: "Glycémie à jeun 1.18 g/L. Injection réalisée cuisse gauche. RAS." }
+      ]
+    },
+    {
+      id: "v2",
+      patientName: "M. Henri Martin",
+      age: 74,
+      address: "8 Avenue Jean Jaurès, 69007 Lyon",
+      accessCode: "Boîte à clés 1948 • Porte bleue",
+      phone: "06 23 45 67 89",
+      slot: "matin",
+      time: "08:15",
+      status: "done",
+      nurseId: "idel-1",
+      acts: ["BSI B", "IFD"],
+      price: 20.70,
+      priority: "normal",
+      allergies: [],
+      alerts: "Ordonnance à renouveler dans 6 jours",
+      vitals: { ta: "128/78", fc: "68", temp: "36.5", glyc: "" },
+      transmissions: [
+        { date: "19/12/2026 08:28", author: "Camille Laurent", text: "Toilette et aide à l'habillage effectuées. Bonne mobilité ce matin." }
+      ]
+    },
+    {
+      id: "v3",
+      patientName: "Mme Claire Petit",
+      age: 66,
+      address: "22 Rue de la République, 69002 Lyon",
+      accessCode: "Interphone PETIT • RDC",
+      phone: "06 34 56 78 90",
+      slot: "midi",
+      time: "12:15",
+      status: "todo",
+      nurseId: "idel-2",
+      acts: ["AMI 4 (Pansement lourd)", "MCI", "IFD"],
+      price: 20.10,
+      priority: "high",
+      allergies: ["Iode"],
+      alerts: "Pansement ulcère jambe droite — photo de suivi J+7",
+      vitals: { ta: "140/85", fc: "76", temp: "36.9", glyc: "" },
+      transmissions: [
+        { date: "17/12/2026 12:30", author: "Thomas Bernard", text: "Berges propres, peu d'exsudat. Protocole hydrocellulaire maintenu." }
+      ]
+    },
+    {
+      id: "v4",
+      patientName: "M. Robert Lefèvre",
+      age: 79,
+      address: "5 Cours Gambetta, 69003 Lyon",
+      accessCode: "Digicode B209 • Ascenseur B",
+      phone: "06 45 67 89 01",
+      slot: "soir",
+      time: "18:30",
+      status: "todo",
+      nurseId: "idel-3",
+      acts: ["AMI 1.5", "AMI 1/2", "IFD"],
+      price: 8.80,
+      priority: "normal",
+      allergies: ["Latex"],
+      alerts: "Suivi anticoagulant (AVK)",
+      vitals: { ta: "132/80", fc: "72", temp: "36.6", glyc: "1.05" },
+      transmissions: [
+        { date: "18/12/2026 18:45", author: "Léa Moreau", text: "Passage du soir RAS. Pilulier vérifié." }
+      ]
+    }
+  ],
   rates: {
     keyLetters: { AMI: 3.15, AMX: 3.15, DI: 10.0 },
     bsiForfaits: { BSA: 13.0, BSB: 18.2, BSC: 28.7 },
     travel: { IFD: 2.75, IK_plaine: 0.35, IK_montagne: 0.5 },
     majorations: { dimanche_ferie: 8.5, nuit_20_23_5_8: 9.15, nuit_23_5: 18.3, mci: 5.0 }
-  },
+  }
+};
+
+let state = {
+  offline: false,
+  syncQueue: 0,
+  slotFilter: "all",
+  cabinet: DEFAULT_DATA.cabinet,
+  visits: [...DEFAULT_DATA.visits],
+  rates: DEFAULT_DATA.rates,
   activeVisitId: null
 };
 
@@ -37,19 +137,23 @@ async function loadDefaults() {
       fetch("./data/patients.json"),
       fetch("./data/ngap-rates.json")
     ]);
+    if (!pRes.ok || !rRes.ok) throw new Error("HTTP error");
     const pData = await pRes.json();
     const rData = await rRes.json();
     state.cabinet = pData.cabinet;
     state.visits = pData.visits;
     state.rates = rData;
-    saveState();
   } catch (err) {
-    showToast("Mode local : chargez via un serveur HTTP pour fetch JSON.");
+    // Fallback automatique si ouvert directement en file://
+    state.cabinet = JSON.parse(JSON.stringify(DEFAULT_DATA.cabinet));
+    state.visits = JSON.parse(JSON.stringify(DEFAULT_DATA.visits));
+    state.rates = JSON.parse(JSON.stringify(DEFAULT_DATA.rates));
   }
+  saveState();
 }
 
 function registerSW() {
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 }
@@ -58,7 +162,9 @@ function saveState(enqueue = false) {
   if (enqueue && state.offline) {
     state.syncQueue += 1;
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
   updateStatusPill();
 }
 
@@ -349,12 +455,10 @@ function downloadFile(filename, content, type) {
 }
 
 function exportCSV() {
-  const header = "Heure,Creneau,Patient,Adresse,Actes,Statut,Montant_EUR
-";
+  const header = "Heure,Creneau,Patient,Adresse,Actes,Statut,Montant_EUR\n";
   const rows = state.visits.map((v) =>
     `"${v.time}","${v.slot}","${v.patientName}","${v.address}","${(v.acts || []).join(" + ")}","${v.status}",${Number(v.price || 0).toFixed(2)}`
-  ).join("
-");
+  ).join("\n");
   downloadFile("liberal-tournee.csv", header + rows, "text/csv;charset=utf-8");
   showToast("Export CSV téléchargé");
 }
