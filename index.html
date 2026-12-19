@@ -45,6 +45,7 @@
           <button class="chip" data-slot="midi">Midi</button>
           <button class="chip" data-slot="soir">Soir</button>
         </div>
+        <button id="openNewPatientBtn" class="btn btn-primary" type="button">+ Nouveau patient</button>
       </div>
 
       <div id="visitList" class="visit-list"></div>
@@ -156,6 +157,108 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL NOUVEAU PATIENT -->
+  <div id="newPatientModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nouveau patient</h2>
+        <button id="closeNewPatientModal" class="btn btn-secondary" type="button">Fermer</button>
+      </div>
+      <form id="newPatientForm">
+        <div class="section-subtitle">Identité &amp; accès</div>
+        <div class="form-grid">
+          <div>
+            <label for="npName">Nom &amp; prénom *</label>
+            <input id="npName" type="text" placeholder="Ex : Mme Sophie Laurent" required>
+          </div>
+          <div>
+            <label for="npAge">Âge</label>
+            <input id="npAge" type="number" min="0" max="125" placeholder="78">
+          </div>
+          <div>
+            <label for="npAddress">Adresse *</label>
+            <input id="npAddress" type="text" placeholder="Rue, code postal, ville" required>
+          </div>
+          <div>
+            <label for="npAccess">Digicode / boîte à clés</label>
+            <input id="npAccess" type="text" placeholder="Ex : Digicode 1234A • 3e étage">
+          </div>
+          <div>
+            <label for="npPhone">Téléphone</label>
+            <input id="npPhone" type="tel" placeholder="06 00 00 00 00">
+          </div>
+          <div>
+            <label for="npNurse">IDEL assigné</label>
+            <select id="npNurse"></select>
+          </div>
+        </div>
+
+        <div class="section-subtitle">Passage &amp; cotation</div>
+        <div class="form-grid">
+          <div>
+            <label for="npSlot">Créneau</label>
+            <select id="npSlot">
+              <option value="matin">Matin</option>
+              <option value="midi">Midi</option>
+              <option value="soir">Soir</option>
+            </select>
+          </div>
+          <div>
+            <label for="npTime">Heure</label>
+            <input id="npTime" type="time" value="09:00">
+          </div>
+          <div>
+            <label for="npPriority">Priorité</label>
+            <select id="npPriority">
+              <option value="normal">Normale</option>
+              <option value="high">Haute (horaire impératif)</option>
+            </select>
+          </div>
+          <div>
+            <label for="npActs">Actes (séparés par virgule)</label>
+            <input id="npActs" type="text" placeholder="Ex : AMI 4, IFD">
+          </div>
+          <div>
+            <label for="npPrice">Montant estimé (€)</label>
+            <input id="npPrice" type="number" step="0.05" min="0" value="15.35">
+          </div>
+        </div>
+
+        <div class="section-subtitle">Allergies, alertes &amp; constantes</div>
+        <div class="form-grid">
+          <div>
+            <label for="npAllergies">Allergies (séparées par virgule)</label>
+            <input id="npAllergies" type="text" placeholder="Ex : Pénicilline, Latex">
+          </div>
+          <div>
+            <label for="npAlerts">Alerte / consigne</label>
+            <input id="npAlerts" type="text" placeholder="Ex : Insuline à heure fixe">
+          </div>
+          <div>
+            <label for="npTa">Tension (TA)</label>
+            <input id="npTa" type="text" placeholder="130/80">
+          </div>
+          <div>
+            <label for="npFc">Pouls (FC)</label>
+            <input id="npFc" type="text" placeholder="72">
+          </div>
+          <div>
+            <label for="npTemp">Température (°C)</label>
+            <input id="npTemp" type="text" placeholder="36.6">
+          </div>
+          <div>
+            <label for="npGlyc">Glycémie (g/L)</label>
+            <input id="npGlyc" type="text" placeholder="1.10">
+          </div>
+        </div>
+
+        <div class="visit-actions">
+          <button class="btn btn-primary" type="submit">Enregistrer le patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- MODAL DSI -->
   <div id="dsiModal" class="modal-backdrop">

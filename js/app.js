@@ -1,4 +1,4 @@
-const STORAGE_KEY = "liberal_pwa_state_v2";
+const STORAGE_KEY = "liberal_pwa_state_v3";
 
 const DEFAULT_DATA = {
   cabinet: {
@@ -55,7 +55,7 @@ const DEFAULT_DATA = {
     },
     {
       id: "v3",
-      patientName: "Mme Claire Petit",
+      patientName": "Mme Claire Petit",
       age: 66,
       address: "22 Rue de la République, 69002 Lyon",
       accessCode: "Interphone PETIT • RDC",
@@ -76,7 +76,7 @@ const DEFAULT_DATA = {
     },
     {
       id: "v4",
-      patientName: "M. Robert Lefèvre",
+      patientName": "M. Robert Lefèvre",
       age: 79,
       address: "5 Cours Gambetta, 69003 Lyon",
       accessCode: "Digicode B209 • Ascenseur B",
@@ -144,7 +144,6 @@ async function loadDefaults() {
     state.visits = pData.visits;
     state.rates = rData;
   } catch (err) {
-    // Fallback automatique si ouvert directement en file://
     state.cabinet = JSON.parse(JSON.stringify(DEFAULT_DATA.cabinet));
     state.visits = JSON.parse(JSON.stringify(DEFAULT_DATA.visits));
     state.rates = JSON.parse(JSON.stringify(DEFAULT_DATA.rates));
@@ -188,6 +187,14 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+function populateNurseSelect() {
+  const select = document.getElementById("npNurse");
+  if (!select) return;
+  select.innerHTML = (state.cabinet.nurses || []).map((n) =>
+    `<option value="${n.id}">${n.name} (${n.role})</option>`
+  ).join("");
+}
+
 function bindEvents() {
   document.getElementById("offlineToggle").addEventListener("click", () => {
     state.offline = !state.offline;
@@ -218,6 +225,20 @@ function bindEvents() {
     });
   });
 
+  // Modale Nouveau Patient
+  document.getElementById("openNewPatientBtn").addEventListener("click", () => {
+    populateNurseSelect();
+    document.getElementById("newPatientForm").reset();
+    document.getElementById("newPatientModal").classList.add("open");
+  });
+
+  document.getElementById("closeNewPatientModal").addEventListener("click", () => {
+    document.getElementById("newPatientModal").classList.remove("open");
+  });
+
+  document.getElementById("newPatientForm").addEventListener("submit", createNewPatient);
+
+  // Modale DSI
   document.getElementById("closeDsiModal").addEventListener("click", () => {
     document.getElementById("dsiModal").classList.remove("open");
   });
@@ -241,8 +262,68 @@ function bindEvents() {
   });
 }
 
+function createNewPatient(e) {
+  e.preventDefault();
+  const patientName = document.getElementById("npName").value.trim();
+  const ageVal = document.getElementById("npAge").value;
+  const age = ageVal ? Number(ageVal) : 0;
+  const address = document.getElementById("npAddress").value.trim();
+  const accessCode = document.getElementById("npAccess").value.trim();
+  const phone = document.getElementById("npPhone").value.trim();
+  const slot = document.getElementById("npSlot").value;
+  const time = document.getElementById("npTime").value || "09:00";
+  const nurseId = document.getElementById("npNurse").value || "idel-1";
+  const priority = document.getElementById("npPriority").value;
+  const actsRaw = document.getElementById("npActs").value.trim();
+  const priceVal = document.getElementById("npPrice").value;
+  const price = priceVal ? Number(priceVal) : 0;
+  const allergiesRaw = document.getElementById("npAllergies").value.trim();
+  const alerts = document.getElementById("npAlerts").value.trim();
+
+  const vitals = {
+    ta: document.getElementById("npTa").value.trim(),
+    fc: document.getElementById("npFc").value.trim(),
+    temp: document.getElementById("npTemp").value.trim(),
+    glyc: document.getElementById("npGlyc").value.trim()
+  };
+
+  if (!patientName || !address) {
+    showToast("Veuillez saisir le nom et l'adresse du patient.");
+    return;
+  }
+
+  const acts = actsRaw ? actsRaw.split(",").map((a) => a.trim()).filter(Boolean) : ["IFD"];
+  const allergies = allergiesRaw ? allergiesRaw.split(",").map((a) => a.trim()).filter(Boolean) : [];
+
+  state.visits.push({
+    id: "v" + Date.now(),
+    patientName,
+    age: age || "—",
+    address,
+    accessCode: accessCode || "Non renseigné",
+    phone,
+    slot,
+    time,
+    status: "todo",
+    nurseId,
+    acts,
+    price: Number(price.toFixed(2)),
+    priority,
+    allergies,
+    alerts,
+    vitals,
+    transmissions: []
+  });
+
+  saveState(true);
+  renderAll();
+  document.getElementById("newPatientModal").classList.remove("open");
+  showToast(`Patient ${patientName} ajouté à la tournée`);
+}
+
 function renderAll() {
   updateStatusPill();
+  populateNurseSelect();
   renderKPIs();
   renderVisits();
   computeNgap();
@@ -269,6 +350,8 @@ function renderVisits() {
     return;
   }
 
+  const nurseMap = Object.fromEntries((state.cabinet.nurses || []).map((n) => [n.id, n.name]));
+
   list.innerHTML = filtered.map((v) => {
     const actsBadges = (v.acts || []).map((a) => `<span class="badge badge-act">${a}</span>`).join("");
     const alertBadge = v.alerts ? `<span class="badge badge-alert">${v.alerts}</span>` : "";
@@ -276,11 +359,12 @@ function renderVisits() {
     const allergyBadge = (v.allergies || []).length
       ? `<span class="badge badge-danger">Allergie : ${v.allergies.join(", ")}</span>`
       : "";
+    const nurseName = nurseMap[v.nurseId] || "Non assigné";
     return `
       <div class="visit-card ${v.status === "done" ? "done" : v.priority === "high" ? "high" : ""}">
         <div class="visit-top">
           <div>
-            <div class="visit-time">${v.time} • ${v.slot.toUpperCase()}</div>
+            <div class="visit-time">${v.time} • ${v.slot.toUpperCase()} • ${nurseName}</div>
             <div class="visit-name">${v.patientName} <span style="font-weight:400;font-size:0.85rem;color:var(--muted);">(${v.age} ans)</span></div>
           </div>
           <div style="text-align:right;font-weight:700;color:var(--primary);">${Number(v.price || 0).toFixed(2)} €</div>
@@ -317,6 +401,7 @@ window.openDsi = function (id) {
   document.getElementById("dsiInfo").innerHTML = `
     <p><strong>Adresse :</strong> ${v.address}</p>
     <p><strong>Accès :</strong> ${v.accessCode || "—"}</p>
+    <p><strong>Téléphone :</strong> ${v.phone || "—"}</p>
     <p><strong>Constantes :</strong> TA ${v.vitals?.ta || "—"} | FC ${v.vitals?.fc || "—"} | T° ${v.vitals?.temp || "—"}°C | Glyc. ${v.vitals?.glyc || "—"} g/L</p>
     <p><strong>Allergies :</strong> ${(v.allergies || []).length ? v.allergies.join(", ") : "Aucune connue"}</p>
   `;
