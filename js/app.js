@@ -1,4 +1,4 @@
-const STORAGE_KEY = "liberal_pwa_state_v4";
+const STORAGE_KEY = "liberal_pwa_state_v5";
 
 const DEFAULT_DATA = {
   cabinet: {
@@ -55,7 +55,7 @@ const DEFAULT_DATA = {
     },
     {
       id: "v3",
-      patientName": "Mme Claire Petit",
+      patientName: "Mme Claire Petit",
       age: 66,
       address: "22 Rue de la République, 69002 Lyon",
       accessCode: "Interphone PETIT • RDC",
@@ -76,7 +76,7 @@ const DEFAULT_DATA = {
     },
     {
       id: "v4",
-      patientName": "M. Robert Lefèvre",
+      patientName: "M. Robert Lefèvre",
       age: 79,
       address: "5 Cours Gambetta, 69003 Lyon",
       accessCode: "Digicode B209 • Ascenseur B",
@@ -114,21 +114,53 @@ let state = {
   activeVisitId: null
 };
 
+function populateNurseSelect() {
+  const select = document.getElementById("npNurse");
+  if (!select) return;
+  const nurses = (state.cabinet && state.cabinet.nurses && state.cabinet.nurses.length)
+    ? state.cabinet.nurses
+    : DEFAULT_DATA.cabinet.nurses;
+  select.innerHTML = nurses.map((n) =>
+    `<option value="${n.id}">${n.name} (${n.role})</option>`
+  ).join("");
+}
+
+window.openNewPatientModal = function () {
+  populateNurseSelect();
+  const form = document.getElementById("newPatientForm");
+  if (form) form.reset();
+  const modal = document.getElementById("newPatientModal");
+  if (modal) {
+    modal.classList.add("open");
+    modal.style.display = "flex";
+  }
+};
+
+window.closeNewPatientModal = function () {
+  const modal = document.getElementById("newPatientModal");
+  if (modal) {
+    modal.classList.remove("open");
+    modal.style.display = "none";
+  }
+};
+
 async function init() {
-  registerSW();
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
       const parsed = JSON.parse(saved);
       state = { ...state, ...parsed };
-    } catch (e) {
+    } else {
       await loadDefaults();
     }
-  } else {
+  } catch (e) {
     await loadDefaults();
   }
   bindEvents();
   renderAll();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 }
 
 async function loadDefaults() {
@@ -151,16 +183,8 @@ async function loadDefaults() {
   saveState();
 }
 
-function registerSW() {
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
-}
-
 function saveState(enqueue = false) {
-  if (enqueue && state.offline) {
-    state.syncQueue += 1;
-  }
+  if (enqueue && state.offline) state.syncQueue += 1;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {}
@@ -187,35 +211,28 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function populateNurseSelect() {
-  const select = document.getElementById("npNurse");
-  if (!select) return;
-  const nurses = (state.cabinet && state.cabinet.nurses && state.cabinet.nurses.length)
-    ? state.cabinet.nurses
-    : DEFAULT_DATA.cabinet.nurses;
-  select.innerHTML = nurses.map((n) =>
-    `<option value="${n.id}">${n.name} (${n.role})</option>`
-  ).join("");
-}
-
 function bindEvents() {
-  document.getElementById("offlineToggle").addEventListener("click", () => {
-    state.offline = !state.offline;
-    if (!state.offline && state.syncQueue > 0) {
-      showToast(`${state.syncQueue} action(s) synchronisée(s) !`);
-      state.syncQueue = 0;
-    } else {
-      showToast(state.offline ? "Mode hors ligne activé" : "Connexion rétablie");
-    }
-    saveState(false);
-  });
+  const offlineBtn = document.getElementById("offlineToggle");
+  if (offlineBtn) {
+    offlineBtn.addEventListener("click", () => {
+      state.offline = !state.offline;
+      if (!state.offline && state.syncQueue > 0) {
+        showToast(`${state.syncQueue} action(s) synchronisée(s) !`);
+        state.syncQueue = 0;
+      } else {
+        showToast(state.offline ? "Mode hors ligne activé" : "Connexion rétablie");
+      }
+      saveState(false);
+    });
+  }
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
-      document.getElementById(btn.dataset.tab).classList.add("active");
+      const panel = document.getElementById(btn.dataset.tab);
+      if (panel) panel.classList.add("active");
     });
   });
 
@@ -228,38 +245,55 @@ function bindEvents() {
     });
   });
 
-  // Modale Nouveau Patient
   const openNpBtn = document.getElementById("openNewPatientBtn");
-  if (openNpBtn) openNpBtn.addEventListener("click", openNewPatientModal);
+  if (openNpBtn) openNpBtn.addEventListener("click", window.openNewPatientModal);
 
   const closeNpBtn = document.getElementById("closeNewPatientModal");
-  if (closeNpBtn) closeNpBtn.addEventListener("click", closeNewPatientModal);
+  if (closeNpBtn) closeNpBtn.addEventListener("click", window.closeNewPatientModal);
 
   const npForm = document.getElementById("newPatientForm");
   if (npForm) npForm.addEventListener("submit", createNewPatient);
 
-  // Modale DSI
-  document.getElementById("closeDsiModal").addEventListener("click", () => {
-    document.getElementById("dsiModal").classList.remove("open");
-  });
+  const closeDsiBtn = document.getElementById("closeDsiModal");
+  if (closeDsiBtn) {
+    closeDsiBtn.addEventListener("click", () => {
+      const m = document.getElementById("dsiModal");
+      if (m) { m.classList.remove("open"); m.style.display = "none"; }
+    });
+  }
 
-  document.getElementById("saveTxBtn").addEventListener("click", addTransmission);
-  document.getElementById("voiceBtn").addEventListener("click", startVoiceDictation);
+  const saveTxBtn = document.getElementById("saveTxBtn");
+  if (saveTxBtn) saveTxBtn.addEventListener("click", addTransmission);
+
+  const voiceBtn = document.getElementById("voiceBtn");
+  if (voiceBtn) voiceBtn.addEventListener("click", startVoiceDictation);
 
   ["act1Type", "act1Coeff", "act2Type", "act2Coeff", "travelIfd", "travelIk", "majSelect"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", computeNgap);
-    document.getElementById(id).addEventListener("change", computeNgap);
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", computeNgap);
+      el.addEventListener("change", computeNgap);
+    }
   });
 
-  document.getElementById("addCalcVisitBtn").addEventListener("click", addCalculatedVisit);
-  document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
-  document.getElementById("exportJsonBtn").addEventListener("click", exportJSON);
-  document.getElementById("resetDataBtn").addEventListener("click", async () => {
-    localStorage.removeItem(STORAGE_KEY);
-    await loadDefaults();
-    renderAll();
-    showToast("Données de démo réinitialisées");
-  });
+  const addCalcBtn = document.getElementById("addCalcVisitBtn");
+  if (addCalcBtn) addCalcBtn.addEventListener("click", addCalculatedVisit);
+
+  const expCsvBtn = document.getElementById("exportCsvBtn");
+  if (expCsvBtn) expCsvBtn.addEventListener("click", exportCSV);
+
+  const expJsonBtn = document.getElementById("exportJsonBtn");
+  if (expJsonBtn) expJsonBtn.addEventListener("click", exportJSON);
+
+  const resetBtn = document.getElementById("resetDataBtn");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", async () => {
+      localStorage.removeItem(STORAGE_KEY);
+      await loadDefaults();
+      renderAll();
+      showToast("Données de démo réinitialisées");
+    });
+  }
 }
 
 function createNewPatient(e) {
@@ -317,7 +351,7 @@ function createNewPatient(e) {
 
   saveState(true);
   renderAll();
-  document.getElementById("newPatientModal").classList.remove("open");
+  window.closeNewPatientModal();
   showToast(`Patient ${patientName} ajouté à la tournée`);
 }
 
@@ -341,6 +375,7 @@ function renderKPIs() {
 
 function renderVisits() {
   const list = document.getElementById("visitList");
+  if (!list) return;
   const filtered = state.visits
     .filter((v) => state.slotFilter === "all" || v.slot === state.slotFilter)
     .sort((a, b) => a.time.localeCompare(b.time));
@@ -406,7 +441,8 @@ window.openDsi = function (id) {
     <p><strong>Allergies :</strong> ${(v.allergies || []).length ? v.allergies.join(", ") : "Aucune connue"}</p>
   `;
   renderTransmissions(v);
-  document.getElementById("dsiModal").classList.add("open");
+  const m = document.getElementById("dsiModal");
+  if (m) { m.classList.add("open"); m.style.display = "flex"; }
 };
 
 function renderTransmissions(v) {
@@ -515,6 +551,7 @@ function addCalculatedVisit() {
 
 function renderCabinet() {
   const tbody = document.getElementById("cabinetTableBody");
+  if (!tbody) return;
   const rows = state.cabinet.nurses.map((n) => {
     const visits = state.visits.filter((v) => v.nurseId === n.id);
     const ca = visits.reduce((s, v) => s + Number(v.price || 0), 0);
@@ -552,27 +589,5 @@ function exportJSON() {
   downloadFile("liberal-tournee.json", JSON.stringify(state.visits, null, 2), "application/json");
   showToast("Export JSON téléchargé");
 }
-
-
-function openNewPatientModal() {
-  populateNurseSelect();
-  const form = document.getElementById("newPatientForm");
-  if (form) form.reset();
-  const modal = document.getElementById("newPatientModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closeNewPatientModal() {
-  const modal = document.getElementById("newPatientModal");
-  if (modal) modal.classList.remove("open");
-}
-
-document.addEventListener("click", (event) => {
-  const target = event.target.closest("#openNewPatientBtn");
-  if (target) {
-    event.preventDefault();
-    openNewPatientModal();
-  }
-});
 
 document.addEventListener("DOMContentLoaded", init);

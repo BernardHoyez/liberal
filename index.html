@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0f766e">
-  <title>Liberal — Organisation IDEL</title>
+  <title>Liberal — Organisation IDEL (v5)</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/styles.css?v=5">
 </head>
 <body>
   <header class="app-header">
@@ -40,12 +40,12 @@
 
       <div class="filters-bar">
         <div class="chip-group">
-          <button class="chip active" data-slot="all">Tous</button>
-          <button class="chip" data-slot="matin">Matin</button>
-          <button class="chip" data-slot="midi">Midi</button>
-          <button class="chip" data-slot="soir">Soir</button>
+          <button class="chip active" data-slot="all" type="button">Tous</button>
+          <button class="chip" data-slot="matin" type="button">Matin</button>
+          <button class="chip" data-slot="midi" type="button">Midi</button>
+          <button class="chip" data-slot="soir" type="button">Soir</button>
         </div>
-        <button id="openNewPatientBtn" class="btn btn-primary" type="button" onclick="if(typeof openNewPatientModal==='function')openNewPatientModal()">+ Nouveau patient</button>
+        <button id="openNewPatientBtn" class="btn btn-primary" type="button" onclick="window.openNewPatientModal && window.openNewPatientModal()">+ Nouveau patient</button>
       </div>
 
       <div id="visitList" class="visit-list"></div>
@@ -163,7 +163,7 @@
     <div class="modal">
       <div class="modal-header">
         <h2>Nouveau patient</h2>
-        <button id="closeNewPatientModal" class="btn btn-secondary" type="button">Fermer</button>
+        <button id="closeNewPatientModal" class="btn btn-secondary" type="button" onclick="window.closeNewPatientModal && window.closeNewPatientModal()">Fermer</button>
       </div>
       <form id="newPatientForm">
         <div class="section-subtitle">Identité &amp; accès</div>
@@ -190,7 +190,11 @@
           </div>
           <div>
             <label for="npNurse">IDEL assigné</label>
-            <select id="npNurse"></select>
+            <select id="npNurse">
+              <option value="idel-1">Camille Laurent (Titulaire)</option>
+              <option value="idel-2">Thomas Bernard (Associé)</option>
+              <option value="idel-3">Léa Moreau (Remplaçante)</option>
+            </select>
           </div>
         </div>
 
@@ -286,6 +290,6 @@
   </nav>
 
   <div id="toast" class="toast"></div>
-  <script src="./js/app.js"></script>
+  <script src="./js/app.js?v=5"></script>
 </body>
 </html>
